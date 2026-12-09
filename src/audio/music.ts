@@ -1,14 +1,27 @@
-// Soft pentatonic background loop: triangle wave through a gentle low-pass. All synthesized.
+// Background loop, synthesized: a bouncy marimba groove (F major pentatonic) with a soft bass and a light shaker,
+// behind a gentle low-pass. Loops seamlessly via look-ahead scheduling on the audio clock.
 import { getCtx, getMaster, isMuted, onMuteChange } from './context';
+import { mallet, noise } from './voices';
 
 const MUSIC_VOLUME = 0.12;
-const STEP = 0.55; // seconds per step (slow)
-// C major pentatonic (C D E G A), 16-step melody, 0 = rest
-const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-const MELODY = [0, 2, 3, 2, 4, 3, 2, -1, 1, 2, 3, 5, 4, 3, 2, -1];
+const STEP = 0.28; // seconds per step
+const FILTER_HZ = 2400;
+
+const SCALE = [349.23, 392.0, 440.0, 523.25, 587.33, 698.46, 783.99]; // F G A C D F' G'
+const MELODY = [
+  0, -1, 2, 3, 4, -1, 3, 2, 0, 2, 3, 5, 4, -1, -1, -1,
+  3, -1, 4, 5, 6, -1, 5, 4, 3, 2, 0, 2, 3, -1, -1, -1,
+]; // -1 = rest
+const BASS = [87.31, 73.42, 58.27, 65.41]; // F, D, Bb, C (one per 8 steps)
+
+function playStep(out: AudioNode, i: number, t: number) {
+  const n = MELODY[i % MELODY.length];
+  if (n >= 0) mallet(out, SCALE[n], t, 0.55, 0.45);
+  if (i % 4 === 0) mallet(out, BASS[Math.floor(i / 8) % BASS.length], t, 0.9, 0.7);
+  if (i % 4 === 2) noise(out, t, 0.04, 0.12, 'highpass', 6000);
+}
 
 let gain: GainNode | null = null;
-let filter: BiquadFilterNode | null = null;
 let timer: number | undefined;
 let nextTime = 0;
 let step = 0;
@@ -19,38 +32,20 @@ function ensureGraph() {
   const ctx = getCtx();
   const master = getMaster();
   if (!ctx || !master || gain) return;
-  filter = ctx.createBiquadFilter();
+  const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 1200;
+  filter.frequency.value = FILTER_HZ;
   gain = ctx.createGain();
-  gain.gain.value = MUSIC_VOLUME;
+  gain.gain.value = ducked ? MUSIC_VOLUME * 0.25 : MUSIC_VOLUME;
   gain.connect(filter);
   filter.connect(master);
 }
 
-function playNote(freq: number, t: number) {
-  const ctx = getCtx();
-  if (!ctx || !gain) return;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = 'triangle';
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(1, t + 0.04);
-  g.gain.exponentialRampToValueAtTime(0.001, t + STEP * 1.6);
-  o.connect(g);
-  g.connect(gain);
-  o.start(t);
-  o.stop(t + STEP * 1.7);
-}
-
 function schedule() {
   const ctx = getCtx();
-  if (!ctx) return;
-  // Look-ahead scheduling on the audio clock keeps the loop seamless.
+  if (!ctx || !gain) return;
   while (nextTime < ctx.currentTime + 1.5) {
-    const n = MELODY[step % MELODY.length];
-    if (n >= 0) playNote(SCALE[n], nextTime);
+    playStep(gain, step, nextTime);
     nextTime += STEP;
     step++;
   }
