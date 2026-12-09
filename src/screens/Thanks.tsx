@@ -8,7 +8,7 @@ import { PersonalityCard } from '../components/PersonalityCard';
 import { pickPersonality } from '../data/questions';
 import { openWhatsApp, personalityShareText, shareImage, surveyUrl } from '../lib/share';
 
-export function Thanks({ q1 }: { q1: string[] }) {
+export function Thanks({ q1, onPlay }: { q1: string[]; onPlay: () => void }) {
   const personality = useMemo(() => pickPersonality(q1), [q1]);
   const url = surveyUrl();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -68,6 +68,13 @@ export function Thanks({ q1 }: { q1: string[] }) {
           className="h-14 rounded-2xl border-2 border-forest bg-white text-lg font-extrabold text-forest active:scale-[0.98]"
         >
           Share card
+        </button>
+        <button
+          type="button"
+          onClick={onPlay}
+          className="h-14 rounded-2xl border-2 border-gray-300 bg-white text-lg font-extrabold text-ink active:scale-[0.98]"
+        >
+          Play Snack Catch
         </button>
       </div>
       <Credit />

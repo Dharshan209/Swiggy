@@ -1,7 +1,7 @@
 import { Mascot } from '../components/Mascot';
 import { inviteShareText, openWhatsApp, shareText, surveyUrl } from '../lib/share';
 
-export function Already() {
+export function Already({ onPlay }: { onPlay: () => void }) {
   const url = surveyUrl();
   const text = inviteShareText(url);
   return (
@@ -22,6 +22,13 @@ export function Already() {
           className="h-14 rounded-2xl border-2 border-forest bg-white text-lg font-extrabold text-forest active:scale-[0.98]"
         >
           Share
+        </button>
+        <button
+          type="button"
+          onClick={onPlay}
+          className="h-14 rounded-2xl border-2 border-gray-300 bg-white text-lg font-extrabold text-ink active:scale-[0.98]"
+        >
+          Play Snack Catch
         </button>
       </div>
     </div>
