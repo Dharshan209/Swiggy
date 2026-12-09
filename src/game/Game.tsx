@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sfx, vibrate } from '../audio';
 import { openWhatsApp, scoreShareText, surveyUrl } from '../lib/share';
 import { loadGameImages, type GameImages } from './assets';
-import { ITEM_R, ROUND_SECONDS, TORTU_H, TORTU_W, createState, setTortuX, stepGame, type GameState } from './engine';
+import { BUBBLE_SECONDS, ITEM_R, ROUND_SECONDS, TORTU_H, TORTU_W, createState, setTortuX, stepGame, type GameState } from './engine';
 
 const BEST_KEY = 'tortu_best_score';
 const FRAME_MS = 1000 / 60;
@@ -12,6 +12,37 @@ function readBest(): number {
 }
 
 type Phase = 'idle' | 'playing' | 'over';
+
+/** Speech bubble above Tortu ("Ew, oil!", "Too much junk!"), fading out at the end. */
+function drawBubble(ctx: CanvasRenderingContext2D, s: GameState) {
+  const b = s.bubble;
+  if (!b) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, b.ttl / 0.25, (BUBBLE_SECONDS - b.ttl) / 0.08 + 0.2);
+  ctx.font = '800 17px Nunito, system-ui, sans-serif';
+  const w = ctx.measureText(b.text).width + 24;
+  const h = 34;
+  const x = Math.max(6, Math.min(s.w - w - 6, s.tortuX - w / 2));
+  const y = s.h - TORTU_H - h - 14;
+  const tail = Math.max(x + 14, Math.min(x + w - 14, s.tortuX));
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#2F6B3A';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, 14);
+  else ctx.rect(x, y, w, h); // iOS 15 and older
+  ctx.moveTo(tail - 7, y + h);
+  ctx.lineTo(tail, y + h + 9);
+  ctx.lineTo(tail + 7, y + h);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(tail - 6, y + h - 3, 12, 4); // hide the border line where the tail joins
+  ctx.fillStyle = '#1F2A24';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(b.text, x + w / 2, y + h / 2 + 1);
+  ctx.restore();
+}
 
 /** Fun-only mini-game. Never touches Supabase or any network. */
 export function Game({ onExit }: { onExit: () => void }) {
@@ -43,12 +74,28 @@ export function Game({ onExit }: { onExit: () => void }) {
     ctx.translate(sx, 0);
     if (img) {
       for (const it of s.items) {
-        const pic = it.kind === 'oil' ? img.oil : img.foods[it.icon];
-        ctx.drawImage(pic, it.x - ITEM_R, it.y - ITEM_R, ITEM_R * 2, ITEM_R * 2);
+        if (it.kind === 'oil') {
+          // Red warning ring so oil reads as "avoid" at a glance.
+          ctx.beginPath();
+          ctx.arc(it.x, it.y, ITEM_R + 3, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(229, 72, 77, 0.14)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#E5484D';
+          ctx.stroke();
+        }
+        const pic = it.kind === 'oil' ? img.oil : it.kind === 'junk' ? img.junk[it.icon] : img.foods[it.icon];
+        const r = it.kind === 'oil' ? ITEM_R - 6 : ITEM_R;
+        ctx.shadowColor = 'rgba(31, 42, 36, 0.22)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 3;
+        ctx.drawImage(pic, it.x - r, it.y - r, r * 2, r * 2);
+        ctx.shadowColor = 'transparent';
       }
       ctx.drawImage(img.tortu, s.tortuX - TORTU_W / 2, s.h - TORTU_H, TORTU_W, TORTU_H);
     }
     ctx.restore();
+    if (s.bubble) drawBubble(ctx, s);
   }, []);
 
   const resize = useCallback(() => {
@@ -101,6 +148,7 @@ export function Game({ onExit }: { onExit: () => void }) {
       const ev = stepGame(s, Math.min(delta, 50) / 1000);
       if (ev.caught) { sfx.catch(); vibrate(15); }
       if (ev.splats) sfx.splat();
+      if (ev.junk) sfx.hmm();
       setScore(s.score);
       setTimeLeft(Math.ceil(s.timeLeft));
       draw();
@@ -153,12 +201,27 @@ export function Game({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="flex flex-1 flex-col px-4 pb-6">
-      <div className="flex items-center justify-between py-2 text-lg font-extrabold text-ink" aria-live="off">
-        <span>Score: {score}</span>
-        <span>⏱ {timeLeft}s</span>
+      <div className="flex items-center justify-between py-2 text-lg font-extrabold" aria-live="off">
+        <span className="rounded-full border-2 border-mint bg-white px-4 py-1 text-ink">Score: {score}</span>
+        <span
+          className={`rounded-full border-2 px-4 py-1 tabular-nums transition-colors ${
+            phaseUi === 'playing' && timeLeft <= 5 ? 'border-red-400 bg-red-50 text-red-600' : 'border-mint bg-white text-ink'
+          }`}
+        >
+          ⏱ {timeLeft}s
+        </span>
       </div>
 
-      <div ref={wrap} className="relative min-h-[320px] flex-1 overflow-hidden rounded-2xl border-2 border-mint bg-mintlight">
+      <div
+        ref={wrap}
+        className="relative min-h-[320px] flex-1 overflow-hidden rounded-2xl border-2 border-mint bg-mintlight"
+        style={{
+          // Soft kitchen-tile backdrop (CSS only; the canvas on top is transparent).
+          backgroundImage:
+            'linear-gradient(rgba(255,255,255,.55) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.55) 2px, transparent 2px)',
+          backgroundSize: '44px 44px',
+        }}
+      >
         <canvas
           ref={canvas}
           className="absolute inset-0 h-full w-full"
@@ -170,7 +233,7 @@ export function Game({ onExit }: { onExit: () => void }) {
         {phaseUi === 'idle' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 px-6 text-center">
             <h2 className="text-2xl font-extrabold text-ink">Tortu's Snack Catch</h2>
-            <p className="text-base text-ink">Drag to catch food. Dodge the oil drops! 15 seconds.</p>
+            <p className="text-base text-ink">Drag to catch snacks. Dodge the oil, and go easy on the fast food! {ROUND_SECONDS} seconds.</p>
             <button type="button" onClick={begin} className="h-14 w-48 rounded-2xl bg-mint text-lg font-extrabold text-ink shadow-md active:scale-[0.98]">
               Go!
             </button>

@@ -16,6 +16,16 @@ export const FOOD_SVGS: string[] = [
   svg('<path d="M24 14c-10-6-18 2-16 14 2 10 10 16 16 12 6 4 14-2 16-12 2-12-6-20-16-14z" fill="#E5484D" stroke="#A32A2E" stroke-width="2"/><path d="M24 14c0-5 2-8 6-9" stroke="#2F6B3A" stroke-width="3" fill="none" stroke-linecap="round"/>'),
 ];
 
+// Fast food: Tortu comments when it eats these.
+export const JUNK_SVGS: string[] = [
+  // burger
+  svg('<path d="M6 20c0-8 8-13 18-13s18 5 18 13z" fill="#E0A04A" stroke="#A86B1E" stroke-width="2"/><circle cx="16" cy="13" r="1.3" fill="#FFF3D6"/><circle cx="24" cy="11" r="1.3" fill="#FFF3D6"/><circle cx="32" cy="13" r="1.3" fill="#FFF3D6"/><path d="M5 23h38l-3 4-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#6CBF4B"/><rect x="6" y="27" width="36" height="6" rx="3" fill="#7A3E1D"/><path d="M6 34h36c0 5-6 7-18 7S6 39 6 34z" fill="#E0A04A" stroke="#A86B1E" stroke-width="2"/>'),
+  // fries
+  svg('<path d="M15 6l2 16M21 4l1 18M27 5l-1 17M33 7l-2 15M18 9l2 13M30 9l-2 13" stroke="#F5C842" stroke-width="4" stroke-linecap="round"/><path d="M10 20h28l-4 22H14z" fill="#E5484D" stroke="#A32A2E" stroke-width="2" stroke-linejoin="round"/><path d="M18 30a6 6 0 0012 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>'),
+  // pizza slice
+  svg('<path d="M6 10c12-5 24-5 36 0L24 44z" fill="#F5C842" stroke="#C99A1B" stroke-width="2" stroke-linejoin="round"/><path d="M6 10c12-5 24-5 36 0" stroke="#C9822B" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="18" cy="18" r="3.5" fill="#D9453F"/><circle cx="29" cy="19" r="3.5" fill="#D9453F"/><circle cx="24" cy="29" r="3" fill="#D9453F"/>'),
+];
+
 export const OIL_SVG = svg(
   '<path d="M24 4C24 4 10 22 10 31a14 14 0 0028 0C38 22 24 4 24 4z" fill="#F5D547" stroke="#B89A12" stroke-width="2"/><path d="M17 31a7 7 0 004 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>',
 );
@@ -31,15 +41,17 @@ function load(src: string): Promise<HTMLImageElement> {
 
 export interface GameImages {
   foods: HTMLImageElement[];
+  junk: HTMLImageElement[];
   oil: HTMLImageElement;
   tortu: HTMLImageElement;
 }
 
 export async function loadGameImages(): Promise<GameImages> {
-  const [foods, oil, tortu] = await Promise.all([
+  const [foods, junk, oil, tortu] = await Promise.all([
     Promise.all(FOOD_SVGS.map(load)),
+    Promise.all(JUNK_SVGS.map(load)),
     load(OIL_SVG),
     load('/mascot/teacup.webp'),
   ]);
-  return { foods, oil, tortu };
+  return { foods, junk, oil, tortu };
 }
