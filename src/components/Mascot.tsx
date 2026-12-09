@@ -33,6 +33,7 @@ export function Mascot({ name, size = 120, pulse = 0, reaction = 'bounce', bob =
     <motion.div
       animate={bob ? { y: [0, -8, 0] } : controls}
       transition={bob ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : undefined}
+      className="shrink-0"
       style={{ width: size, height: size }}
     >
       <Sticker name={name} size={size} eager />

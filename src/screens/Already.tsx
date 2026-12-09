@@ -21,7 +21,7 @@ export function Already({ onPlay }: { onPlay: () => void }) {
           onClick={() => void shareText(text, url)}
           className="h-14 rounded-2xl border-2 border-forest bg-white text-lg font-extrabold text-forest active:scale-[0.98]"
         >
-          Share
+          Share link
         </button>
         <button
           type="button"

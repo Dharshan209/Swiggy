@@ -10,17 +10,22 @@ interface Props {
 }
 
 /**
- * Rendered at the 1080x1350 export size and scaled down with a CSS transform to fit the screen.
+ * Rendered at the 1080x1350 export size and scaled down with a CSS transform to fit its parent
+ * (both width and height), so the screen around it never needs to scroll.
  * `ref` points at the full-size node so html-to-image exports at native resolution.
  */
 export const PersonalityCard = forwardRef<HTMLDivElement, Props>(function PersonalityCard({ personality, url }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.3);
+  const [box, setBox] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const update = () => setScale(el.clientWidth / CARD_W);
+    const update = () => {
+      setScale(Math.min(el.clientWidth / CARD_W, el.clientHeight / CARD_H));
+      setBox({ w: el.clientWidth, h: el.clientHeight });
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -28,10 +33,14 @@ export const PersonalityCard = forwardRef<HTMLDivElement, Props>(function Person
   }, []);
 
   return (
-    <div ref={wrap} className="w-full" style={{ height: CARD_H * scale }}>
+    <div ref={wrap} className="relative h-full w-full overflow-hidden">
       <div
         ref={ref}
         style={{
+          position: 'absolute',
+          // Centred in whatever space the screen leaves for it.
+          top: Math.max(0, (box.h - CARD_H * scale) / 2),
+          left: Math.max(0, (box.w - CARD_W * scale) / 2),
           width: CARD_W,
           height: CARD_H,
           transform: `scale(${scale})`,

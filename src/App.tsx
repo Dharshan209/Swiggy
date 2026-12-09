@@ -65,8 +65,12 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col pb-[env(safe-area-inset-bottom)]">
-        <TopBar filled={screen === 'already' || screen === 'game' ? 4 : filled} />
+      <div
+        className={`mx-auto flex w-full max-w-[440px] flex-col pb-[env(safe-area-inset-bottom)] ${
+          screen === 'thanks' ? 'h-dvh overflow-hidden' : 'min-h-dvh'
+        }`}
+      >
+        <TopBar filled={screen === 'already' || screen === 'game' ? 4 : filled} showPlate={screen !== 'welcome'} />
         {screen === 'welcome' && (
           <Welcome
             onStart={() => {

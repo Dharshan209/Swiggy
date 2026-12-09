@@ -57,11 +57,11 @@ export function QuestionScreen({ question, index, selected, other, onChange, onO
       transition={{ duration: 0.25 }}
     >
       <div className="flex items-center gap-3 py-2">
-        <Mascot name={question.mascot} size={84} pulse={pulse} reaction={isQ3 ? 'hmm' : 'bounce'} />
+        <Mascot name={question.mascot} size={80} pulse={pulse} reaction={isQ3 ? 'hmm' : 'bounce'} />
         <div>
           <p className="text-sm font-bold text-forest">Question {index + 1} of 4</p>
-          <h2 className="text-xl font-extrabold leading-snug text-ink">{question.text}</h2>
-          {question.multi && <p className="text-sm text-gray-600">Pick all that apply</p>}
+          <h2 className={`font-extrabold leading-snug text-ink ${question.text.length > 60 ? 'text-lg' : 'text-xl'}`}>{question.text}</h2>
+          <p className="text-sm text-gray-600">{question.multi ? 'Pick all that apply' : 'Pick one'}</p>
         </div>
       </div>
 
@@ -117,10 +117,15 @@ export function QuestionScreen({ question, index, selected, other, onChange, onO
               role="radio"
               aria-checked={on}
               onClick={() => pick(o.label)}
-              className={`flex min-h-[56px] items-center justify-between rounded-2xl border-2 px-5 text-lg font-bold text-ink shadow-sm active:scale-[0.98] ${base}`}
+              className={`flex min-h-[64px] items-center gap-4 rounded-2xl border-2 px-5 text-lg font-bold text-ink shadow-sm transition-colors active:scale-[0.98] ${base}`}
             >
+              {/* Radio circle: shows it's a one-tap choice; fills with a check when picked. */}
+              {on ? (
+                <Check size={24} />
+              ) : (
+                <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full border-2 border-gray-300 bg-white" />
+              )}
               {o.label}
-              {on && <Check />}
             </button>
           );
         })}
@@ -164,17 +169,21 @@ export function QuestionScreen({ question, index, selected, other, onChange, onO
           Back
         </button>
         {question.multi && (
-          <button
+          <motion.button
             type="button"
             disabled={selected.length === 0}
             onClick={() => {
               sfx.next();
               onNext();
             }}
-            className="h-14 flex-[2] rounded-2xl bg-mint text-lg font-extrabold text-ink shadow-md active:scale-[0.98] disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none"
+            // Small pop when it becomes enabled (MotionConfig turns this off for reduced motion).
+            animate={{ scale: selected.length > 0 ? [1, 1.06, 1] : 1 }}
+            transition={{ duration: 0.3 }}
+            whileTap={{ scale: 0.98 }}
+            className="h-14 flex-[2] rounded-2xl bg-mint text-lg font-extrabold text-ink shadow-md transition-colors duration-200 disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none"
           >
             Next
-          </button>
+          </motion.button>
         )}
       </div>
     </motion.div>
