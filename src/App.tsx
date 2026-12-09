@@ -88,7 +88,7 @@ export function App() {
           />
         )}
         {screen === 'submitting' && <Submitting />}
-        {screen === 'thanks' && <Thanks />}
+        {screen === 'thanks' && <Thanks q1={answers.q1} />}
         {screen === 'already' && <Already />}
         {screen === 'error' && <ErrorScreen onRetry={() => void submit(answers)} />}
       </div>
