@@ -7,7 +7,7 @@ import { PRODUCTS, DINEOUT, SLOT_TIMES, EVENTS, COUPONS } from "./fixtures/extra
 
 export const MOCK_ADDRESS_ID = "mock-addr-1";
 const P = (rupees: number) => Math.round(rupees * 100);
-const wait = () => new Promise<void>((r) => setTimeout(r, 150 + Math.random() * 250));
+const wait = () => Promise.resolve(); // no artificial latency
 const hash = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const norm = (s: string) => s.toLowerCase();
 

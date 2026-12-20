@@ -21,7 +21,8 @@ export const isResponse = (v: unknown): v is Response => v instanceof Response;
 export async function signedIn(): Promise<boolean> {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub as string } : null;
     return !!user;
   } catch { return false; }
 }
