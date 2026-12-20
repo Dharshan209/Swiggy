@@ -177,7 +177,7 @@ export function FinalCta() {
       <div className={`${wrap} flex flex-col items-center py-12 text-center text-white`}>
         <Image src="/mascot/donut.webp" alt="" width={80} height={80} />
         <h2 className="mt-3 text-2xl font-extrabold md:text-3xl">Your next meal is one tap away</h2>
-        <p className="mt-2 max-w-md text-white/90">Sign in with your email in seconds — no password needed.</p>
+        <p className="mt-2 max-w-md text-white/90">Create your account in seconds with your email and a password.</p>
         <LinkButton href="/login" size="lg" variant="secondary" className="mt-5">Get started</LinkButton>
       </div>
     </section>

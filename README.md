@@ -19,7 +19,7 @@ On the login page use **Try a demo account → Student / Kitchen** (password for
 | Student | `student.demo@flatmeals.test` | Active non-veg plan (day 13 of 30), skipped meals, last month's credit applied, a custom order |
 | Kitchen | `kitchen.demo@flatmeals.test` | Ops dashboard with 25 subscribers and a 4-week menu |
 
-Real users sign in with an email magic link. Demo data can be reset by re-running `supabase/seed/demo_data.sql`.
+Real users create an account with email + password (turn off "Confirm email" in Supabase → Authentication → Sign In / Providers → Email so sign-up logs in instantly). Demo data can be reset by re-running `supabase/seed/demo_data.sql`.
 
 ## Run locally
 

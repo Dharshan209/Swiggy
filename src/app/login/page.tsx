@@ -4,7 +4,7 @@ import Image from "next/image";
 import { LoginForm } from "@/components/landing/LoginForm";
 import { safeNext } from "../auth/safe-next";
 
-export const metadata: Metadata = { title: "Sign in — Swiggy FlatMeals" };
+export const metadata: Metadata = { title: "Sign in or sign up — Swiggy FlatMeals" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -15,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <span className="font-extrabold">FlatMeals</span>
       </Link>
       <Image src="/mascot/teacup.webp" alt="" width={96} height={96} className="mb-4" />
-      <h1 className="text-2xl font-extrabold tracking-tight">Sign in to FlatMeals</h1>
-      <p className="mt-2 text-ink-2">Enter your email and we&apos;ll send you a magic link. No password needed.</p>
+      <h1 className="text-2xl font-extrabold tracking-tight">Welcome to FlatMeals</h1>
+      <p className="mt-2 text-ink-2">Sign in, or create an account with your email and a password. It takes a few seconds.</p>
       <LoginForm next={safeNext(sp.next)} initialError={sp.error} />
       <p className="mt-8 text-xs text-muted">Prototype for Swiggy Food for Thought 2.0 — payments are simulated.</p>
     </main>
