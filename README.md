@@ -1,116 +1,49 @@
-# Fill Tortu's Plate
+# Swiggy FlatMeals — prototype
 
-A 4-question, mobile-first campus food survey wrapped in a light game. React 18 + Vite + TypeScript, Tailwind, Framer Motion, Supabase (insert-only from the browser), with a Supabase Edge Function that mirrors each new row into a Google Sheet through an Apps Script web app.
+Prototype for **Swiggy Food for Thought 2.0**: a new Swiggy section for **college students living in flats** who struggle with daily food.
 
-```
-Browser --insert--> Supabase (responses) --Database Webhook--> Edge Function sync-to-sheet --POST--> Apps Script --> Google Sheet
-```
+- **Monthly subscription:** lunch (1:00 PM) + dinner (8:30 PM) every day — **Veg ₹7,500 / Non-veg ₹8,500** for 60 meals. Skip any meal up to **2 hours before** delivery; skipped meals become **credit** on next month's plan (credit expires 15 days after the month ends). No pausing.
+- **Custom plan:** pick dishes from real Swiggy restaurants (via **Swiggy MCP**) for **one day or a week**; pay only for what you pick.
+- **Veg / Non-veg modes** everywhere (enforced in the database too).
+- **Kitchen / ops dashboard:** meals to cook per slot, cancellations, revenue, credit liability, weekly menu planner (dishes from Swiggy restaurant menus), subscribers.
+- **Explore:** Instamart flat essentials, Dineout with flatmates, Scenes events, student coupons — all through Swiggy MCP.
 
-## 1. Environment variables
+Payments are **simulated**. Not an official Swiggy product.
+
+## Demo accounts
+
+On the login page use **Try a demo account → Student / Kitchen** (password for both: `FlatMeals@2026`):
+
+| Account | Email | What you see |
+|---|---|---|
+| Student | `student.demo@flatmeals.test` | Active non-veg plan (day 13 of 30), skipped meals, last month's credit applied, a custom order |
+| Kitchen | `kitchen.demo@flatmeals.test` | Ops dashboard with 25 subscribers and a 4-week menu |
+
+Real users sign in with an email magic link. Demo data can be reset by re-running `supabase/seed/demo_data.sql`.
+
+## Run locally
 
 ```bash
-cp .env.example .env
-```
-
-| Variable | Value |
-|---|---|
-| `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | the publishable key (`sb_publishable_...`) or legacy anon key |
-
-`.env` is git-ignored; never commit it. If the variables are missing the app still runs: it logs a console warning and the submit step falls through to the Error screen.
-
-## 2. Run locally
-
-```bash
+cp .env.example .env.local   # fill NEXT_PUBLIC_SUPABASE_ANON_KEY and SWIGGY_TOKEN_SECRET
 npm install
-npm run dev          # http://localhost:5173
-npm run test         # Vitest
-npm run typecheck    # tsc --noEmit
-npm run build        # typecheck + production build into dist/
+npm run dev                  # http://localhost:3000
 ```
 
-## 3. Database schema
+### Swiggy MCP: mock vs live
+- `SWIGGY_MCP_MODE=mock` (default): realistic Bengaluru demo data, works anywhere (use this on Vercel).
+- `SWIGGY_MCP_MODE=live`: calls the real Swiggy MCP servers (Food, Instamart, Dineout, Scenes). Swiggy only allows sign-in redirects to **http://localhost**, so live mode works when running locally. Go to **Profile → Connect Swiggy**, sign in with your Swiggy phone number + OTP. See `src/lib/swiggy/README.md` and `docs/swiggy-mcp-notes.md`.
+- The app never places real Swiggy orders (no `place_food_order` / `checkout` / `book_table`).
 
-Already applied in the Supabase project. It is documented in `supabase/migrations/001_responses.sql`. Do not re-run it. The `anon` role can only INSERT the columns `device_id, fp_hash, q1, q2, q3, q3_other, q4`, so the client never sends anything else and never calls `.select()`.
+### Supabase
+- Schema + business logic (RPCs, credits, cancellation deadlines): `supabase/migrations/001_flatmeals.sql` (already applied to the project).
+- Auth → URL configuration: Site URL `http://localhost:3000` (or your Vercel URL) and redirect URLs `http://localhost:3000/**`, `https://<your-vercel-domain>/**`.
+- The built-in email sender is rate-limited; configure custom SMTP (e.g. Resend) before demos, or use the demo accounts.
 
-## 4. Deploy the Edge Function
+## Deploy (Vercel)
+Import the repo, set env vars from `.env.example` (`SWIGGY_MCP_MODE=mock`, a long random `SWIGGY_TOKEN_SECRET`), deploy, then add the Vercel URL to Supabase redirect URLs.
 
-Requires the [Supabase CLI](https://supabase.com/docs/guides/cli).
-
-```bash
-supabase login
-supabase link --project-ref <project-ref>
-supabase secrets set SHEET_WEBHOOK_URL="<Apps Script web app URL>" SHEET_SHARED_SECRET="<long random string>"
-supabase functions deploy sync-to-sheet --no-verify-jwt
-```
-
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected automatically. `--no-verify-jwt` is used because requests are authenticated with the `x-webhook-secret` header instead.
-
-Manual resync of unsynced rows:
-
-```bash
-curl -X POST "https://<project-ref>.supabase.co/functions/v1/sync-to-sheet" \
-  -H "x-webhook-secret: <SHEET_SHARED_SECRET>" -H "content-type: application/json" \
-  -d '{"mode":"resync"}'
-```
-
-## 5. Create the Database Webhook
-
-Supabase Dashboard > Database > Webhooks > Create a new hook:
-
-- Name: `sync-to-sheet`
-- Table: `public.responses`
-- Events: `Insert` only
-- Type: HTTP Request, method `POST`
-- URL: `https://<project-ref>.supabase.co/functions/v1/sync-to-sheet`
-- HTTP headers: add `x-webhook-secret` = the same `SHEET_SHARED_SECRET`; keep `Content-Type: application/json`
-- Timeout: 5000 ms or more
-
-## 6. Deploy the Apps Script
-
-1. Open the Google Sheet (tab named `Responses`) > Extensions > Apps Script.
-2. Paste `apps-script/Code.gs` over the default file.
-3. Project Settings > Script Properties > add `SHARED_SECRET` = the same secret as above.
-4. Deploy > New deployment > type Web app > Execute as: Me > Who has access: Anyone. Authorize when prompted.
-5. Copy the Web app URL into the `SHEET_WEBHOOK_URL` secret (step 4).
-6. Set the spreadsheet time zone to Asia/Kolkata (File > Settings) so column A displays IST. The cell holds a real Date value.
-
-After any change to `Code.gs`, create a new deployment version (Deploy > Manage deployments > edit > New version).
-
-Column layout (fixed): A timestamp, B response ID, C Q1, D Q2, E Q3, F Q3 other, G Q4, H-K formulas (never written), L device ID.
-
-## 7. Deploy to Vercel
-
-1. Import the repo in Vercel. Framework preset: Vite (build `npm run build`, output `dist`).
-2. Add the env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (all environments).
-3. Deploy. No `vercel.json` is needed: the app is a single page with no client-side routes.
-
-## 8. Test checklist
-
-- [ ] iPhone Safari and Android Chrome: audio starts only after Start, mute works
-- [ ] Submitting twice from the same phone shows "Already responded"
-- [ ] A new row appears in the Sheet within seconds, filling only A-G and L
-- [ ] Timestamp in column A is a real date (not text)
-- [ ] Labels in the sheet match exactly (en dash in price bands)
-- [ ] Mini-game runs smoothly and never sends data
-
-## 9. Choices made
-
-- Tailwind v4 via `@tailwindcss/vite`; Nunito self-hosted via `@fontsource/nunito` (400/700/800, latin subsets load on demand).
-- Stickers live in `public/mascot/` (moved from the repo-root `mascot/`). Missing files fall back to a coloured circle with the name. Only the current screen's mascot is eager; option stickers and the card are lazy.
-- Neutral feedback: `QuestionScreen` plays one sound/animation per question type, independent of the option chosen (pop + bounce for Q1/Q2/Q4, one mild "hmm" wobble for Q3). The top-bar plate uses fixed stickers per step, never answer-dependent.
-- Multi-select answers are joined in the order the options are listed, not click order. `q3_other` is sent only when "Others" is selected and the text is non-empty (trimmed, max 140).
-- Submit errors of any kind except Postgres `23505` go to the Error screen; answers stay in memory and "Try again" retries. `23505` sets the local flags and shows Already responded.
-- Device id and the submitted flag are stored in localStorage and a 1-year cookie, and kept in sync. `fp_hash` is SHA-256 of UA, screen size, timezone, language and platform (with a non-crypto fallback on insecure origins); it never blocks.
-- Audio: one shared `AudioContext` created on the Start tap; marimba-style loop synthesized from sine partials (F major pentatonic melody, soft bass, light shaker; music volume ~0.12, gentle low-pass) scheduled with look-ahead on the audio clock; the context is suspended when the tab is hidden. Mute is persisted (`tortu_muted`) and respected on later visits.
-- Share card: rendered at 1080x1350 and scaled with a CSS transform; the PNG is pre-rendered after mount so Web Share still runs inside the tap gesture. Fallback is a PNG download. The Already screen shares a generic invite link (no card, since answers are not kept).
-- Snack Catch rounds are 30 seconds (the brief said 15; changed on request). Fast food (burger, fries, pizza) scores +1 like other snacks, but Tortu comments in a speech bubble, with lines that escalate the more it eats; oil costs 1 point and Tortu reacts too.
-- The thank-you screen is locked to one screen height (no scrolling): the personality card scales to the space left between the header and the share buttons.
-- The game score can't go below 0. Game state is kept in a ref and drawn on canvas; React only updates score/time. Leaving the game returns to Thanks, which replays the celebration sound.
-- Edge Function: the same `x-webhook-secret` check applies to resync requests. Rows that fail get `sync_error` set and the function returns 500 so the webhook retries.
-- Apps Script: column A also gets a display number format (`dd/MM/yyyy HH:mm:ss`) while keeping a real Date value.
-- `vercel.json` omitted deliberately (no SPA routes).
-
-## Credits
-
-Illustrations: Vecteezy.
+## Code map
+- `src/app/(app)/…` signed-in screens: `home`, `plans` (+ `subscription`, `custom`), `meals`, `credits`, `explore`, `profile`, `track`, `kitchen/*`
+- `src/lib/swiggy/` Swiggy MCP gateway (live OAuth 2.1 + PKCE client, mock data), `src/app/api/swiggy/*` routes
+- `src/lib/supabase/` clients, `src/proxy.ts` session + route protection
+- `SPEC.md` full product/engineering spec

@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* Design tokens — use these via Tailwind classes like bg-brand, text-ink, border-line. */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand: #fc8019;        /* Swiggy orange: primary actions */
+  --color-brand-dark: #e2700f;
+  --color-brand-soft: #fff1e6;   /* tinted backgrounds */
+  --color-ink: #1b1e24;          /* main text */
+  --color-ink-2: #3d4152;        /* secondary text */
+  --color-muted: #686b78;        /* tertiary text */
+  --color-line: #e9e9eb;         /* borders */
+  --color-canvas: #f5f6f8;       /* app background */
+  --color-card: #ffffff;
+  --color-veg: #0f8a3e;
+  --color-veg-soft: #e8f6ee;
+  --color-nonveg: #d6293e;
+  --color-nonveg-soft: #fdecee;
+  --color-ok: #0f8a3e;
+  --color-warn: #b7791f;
+  --color-warn-soft: #fdf6e3;
+  --color-danger: #d6293e;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(27 30 36 / 0.04), 0 4px 16px rgb(27 30 36 / 0.06);
+  --shadow-pop: 0 8px 32px rgb(27 30 36 / 0.16);
+}
+
+:root { color-scheme: light; }
+
+html, body { background: var(--color-canvas); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* Respect reduced motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
